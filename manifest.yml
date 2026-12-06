@@ -116,11 +116,9 @@ resources:
     path: static/panel/dist
 
 permissions:
-  scopes:
-    - read:jira-work
-    - write:jira-work
-    - read:confluence-content.all
-    - read:me
+  # Least privilege: the panel and MCP tools compute over the bundled vendor
+  # portfolio and never call a Jira, Confluence, or user API.
+  scopes: []
 
 app:
   description: >

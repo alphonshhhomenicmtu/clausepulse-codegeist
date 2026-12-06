@@ -39,11 +39,13 @@ The TypeScript engine runs inside Atlassian Forge (`nodejs24.x`). This repo does
 ```bash
 npm install
 npm run typecheck
-npm test          # Vitest. Verified 2026-11-28: 5 files, 35 passed, 35 total (Vitest 2.1.9)
+npm test          # Vitest. Verified 2026-12-06: 6 files, 47 passed, 47 total (Vitest 2.1.9)
 npm run build
 ```
 
-The long case in `tests/mcp-and-manifest.test.ts` runs `@forge/manifest` full validation and expects 0 errors and 0 warnings. `app.id` stays a placeholder until `forge register`.
+The long case in `tests/mcp-and-manifest.test.ts` runs `@forge/manifest` full validation and expects 0 errors and 0 warnings. `app.id` is the registered Forge app ARI.
+
+Security notes: the manifest requests no product scopes because every module computes over the bundled portfolio. Forge MCP action handlers drop the platform-injected `payload.context` before strict schema validation, and the panel resolver accepts the Forge `{ call: { functionKey, payload } }` envelope and rejects unknown keys. Clause numbers are matched whole, so `100%`, `1000 days`, or `100 months` are never read as `0`.
 
 ## Documentation
 
