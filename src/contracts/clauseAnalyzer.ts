@@ -64,7 +64,7 @@ export function auditContractClauses(
 
   // 1. Auto-renewal notice trap check
   const autoRenewMatch = text.match(
-    /(auto(?:matically)?[\s-]*renew(?:s|al)?[^.]{0,120}?(\d{2,3})\s*(?:calendar\s*)?days?)/i
+    /(auto(?:matically)?[\s-]*renew(?:s|al)?[^.]{0,120}?(?<!\d)(\d{1,4})\s*(?:calendar\s*)?days?)/i
   );
   const evergreenMatch = text.match(
     /(auto(?:matically)?[\s-]*renew(?:s|al)?|evergreen\s+term|successive\s+annual\s+terms)/i
@@ -122,7 +122,7 @@ export function auditContractClauses(
     /(uncapped\s+liability|unlimited\s+liability|without\s+limitation\s+of\s+liability)/i
   );
   const lowCapMonthsMatch = text.match(
-    /(?:aggregate\s+liability|liability\s+shall\s+not\s+exceed|liability\s+(?:is\s+)?capped\s+at)[^.]{0,80}?(\d{1,2})\s*months?\s*(?:of\s+)?fees/i
+    /(?:aggregate\s+liability|liability\s+shall\s+not\s+exceed|liability\s+(?:is\s+)?capped\s+at)[^.]{0,80}?(?<!\d)(\d{1,3})\s*months?\s*(?:of\s+)?fees/i
   );
   const lowCapFixedMatch = text.match(
     /(?:aggregate\s+liability|liability\s+shall\s+not\s+exceed)[^.]{0,80}?\$([0-9,]+)/i
@@ -208,9 +208,14 @@ export function auditContractClauses(
   }
 
   // 3. Price uplift check
-  const upliftPctMatch = text.match(
-    /(?:price\s+increase|uplift|escalat(?:e|ion)|renewal\s+fees?)[^.]{0,90}?(\d{1,2}(?:\.\d+)?)\s*%/i
-  );
+  // (?<!\d) keeps the lazy scan from starting mid-number: without it "100%" was read as "00%".
+  const upliftPctMatch =
+    text.match(
+      /(?:price\s+increase|uplift|escalat(?:e|ion)|renewal\s+fees?)[^.]{0,90}?(?<!\d)(\d{1,3}(?:\.\d+)?)\s*%/i
+    ) ??
+    text.match(
+      /(?<![\d.])(\d{1,3}(?:\.\d+)?)\s*%\s*(?:annual\s+|yearly\s+)?(?:price\s+|fee\s+)?(?:increase|uplift|escalat(?:e|ion))/i
+    );
   const unilateralUpliftMatch = text.match(
     /(sole\s+discretion[^.]{0,60}(?:fee|price)|prevailing\s+list\s+price)/i
   );

@@ -10,7 +10,8 @@ const MS_PER_DAY = 86_400_000;
 export function parseUtcDate(dateIso: string): Date {
   const normalized = dateIso.trim().slice(0, 10);
   const parsed = new Date(`${normalized}T00:00:00.000Z`);
-  if (Number.isNaN(parsed.getTime())) {
+  // Date rolls impossible days over (2026-02-31 -> 2026-03-03); a renewal deadline must not shift silently.
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== normalized) {
     throw new Error(`Invalid ISO date: "${dateIso}"`);
   }
   return parsed;
