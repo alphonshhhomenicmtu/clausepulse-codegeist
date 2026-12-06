@@ -78,15 +78,20 @@ export async function buildWorkbenchState(
 /**
  * Forge Custom UI resolver entrypoint.
  * Routes UI actions to the deterministic ClausePulse business-ops engine.
+ *
+ * The Forge runtime invokes this function with `{ call: { functionKey, payload }, context }`
+ * (the envelope @forge/resolver normally unpacks). The flat `{ action, payload }` shape is
+ * kept for local tests and direct calls. Unknown function keys are rejected.
  */
 export async function handler(request?: {
   action?: string;
   payload?: Record<string, unknown>;
+  call?: { functionKey?: string; payload?: Record<string, unknown> };
   context?: { extension?: { issue?: { key?: string } } };
 }): Promise<unknown> {
   const req = request ?? {};
-  const action = req.action ?? 'getWorkbenchState';
-  const payload = req.payload ?? {};
+  const action = req.call?.functionKey ?? req.action ?? 'getWorkbenchState';
+  const payload = req.call?.payload ?? req.payload ?? {};
 
   switch (action) {
     case 'getWorkbenchState':
@@ -149,20 +154,32 @@ export async function rovoCompareVendorTerms(payload?: {
 }
 
 // MCP Tool Handlers (declared in manifest.yml)
+//
+// Forge adds a `context` object (cloudId, moduleKey, jira/confluence location) to every
+// action payload next to the declared inputs. It is platform metadata, not a tool argument,
+// so it is removed before the strict additionalProperties:false schema check runs.
+export function toolArgsFromActionPayload(payload: unknown): unknown {
+  if (payload === undefined || payload === null) return {};
+  if (typeof payload !== 'object' || Array.isArray(payload)) return payload;
+  if (!Object.prototype.hasOwnProperty.call(payload, 'context')) return payload;
+  const { context: _forgeContext, ...toolArgs } = payload as Record<string, unknown>;
+  return toolArgs;
+}
+
 export async function mcpAuditContractClauses(args?: Record<string, unknown>) {
-  return executeMcpTool('audit_contract_clauses', args ?? {});
+  return executeMcpTool('audit_contract_clauses', toolArgsFromActionPayload(args));
 }
 
 export async function mcpForecastRenewalExposure(args?: Record<string, unknown>) {
-  return executeMcpTool('forecast_renewal_exposure', args ?? {});
+  return executeMcpTool('forecast_renewal_exposure', toolArgsFromActionPayload(args));
 }
 
 export async function mcpBuildCfoApprovalMemo(args?: Record<string, unknown>) {
-  return executeMcpTool('build_cfo_approval_memo', args ?? {});
+  return executeMcpTool('build_cfo_approval_memo', toolArgsFromActionPayload(args));
 }
 
 export async function mcpQueryVendorGraph(args?: Record<string, unknown>) {
-  return executeMcpTool('query_vendor_graph', args ?? {});
+  return executeMcpTool('query_vendor_graph', toolArgsFromActionPayload(args));
 }
 
 export async function mcpJsonRpcHandler(request: unknown) {
